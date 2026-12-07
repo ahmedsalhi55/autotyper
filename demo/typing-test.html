@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Typing test</title>
+<body style="font: 20px/1.5 system-ui, sans-serif; margin: 16px;">
+<typing-test></typing-test>
+<p id="result" style="font-weight: 600;"></p>
+<script>
+const POOL = ('the quick brown fox jumps over lazy dog while people type many words into small ' +
+  'boxes every single day because practice makes typing faster and more accurate').split(' ');
+const DURATION = +(new URLSearchParams(location.search).get('t') || 30);
+let seed = 7;                                    // fixed seed: same words every run
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const nextWord = () => POOL[Math.floor(rnd() * POOL.length)];
+
+class TypingTest extends HTMLElement {
+  connectedCallback() {
+    const root = this.attachShadow({mode: 'open'});
+    root.innerHTML = `
+      <style>
+        .box { position: relative; width: 640px; max-width: 100%; height: 96px; overflow: hidden; }
+        .w { display: inline-block; margin-right: .5em; color: #999; }
+        .w:first-child { color: #222; text-decoration: underline; }
+        .cover { position: absolute; inset: 0; cursor: text; }
+        .status { color: #666; font-size: 15px; }
+      </style>
+      <div class="box"><div class="words"></div><div class="cover"></div></div>
+      <div class="status">Click the words to start. ${DURATION} seconds.</div>
+      <input class="input" aria-label="Type here" style="opacity: 0; position: absolute; left: -9999px;">`;
+    this.wordsEl = root.querySelector('.words');
+    this.statusEl = root.querySelector('.status');
+    this.input = root.querySelector('.input');
+    this.queue = Array.from({length: 25}, nextWord);
+    this.current = '';
+    this.correctChars = this.correctWords = this.wrongWords = 0;
+    this.start = null;
+    this.done = false;
+    this.render();
+    root.querySelector('.cover').addEventListener('click', () => this.input.focus());
+    this.input.addEventListener('keydown', e => this.onKey(e));
+  }
+
+  render() {
+    this.wordsEl.innerHTML = this.queue
+      .map(w => `<span class="w">${[...w].map(c => `<span>${c}</span>`).join('')}</span>`).join('');
+  }
+
+  onKey(e) {
+    if (this.done || e.key.length !== 1) return;
+    if (this.start === null) {                  // the clock starts at the first key
+      this.start = performance.now();
+      this.statusEl.textContent = 'Typing...';
+      setTimeout(() => this.finish(), DURATION * 1000);
+    }
+    if (e.key === ' ') {
+      const target = this.queue.shift();
+      if (this.current === target) { this.correctWords++; this.correctChars += target.length + 1; }
+      else this.wrongWords++;
+      this.current = '';
+      this.queue.push(nextWord());               // typed word scrolls away, a new one appears
+      this.render();
+    } else {
+      this.current += e.key;
+    }
+  }
+
+  finish() {
+    this.done = true;
+    const minutes = DURATION / 60;
+    window.typingResult = {
+      wpmChars: +(this.correctChars / 5 / minutes).toFixed(1),   // standard: 5 chars = 1 word
+      wpmWords: +(this.correctWords / minutes).toFixed(1),       // 1 typed word = 1 word
+      correctWords: this.correctWords,
+      wrongWords: this.wrongWords,
+    };
+    this.wordsEl.textContent = '';
+    this.statusEl.textContent = 'Time is up.';
+    const r = window.typingResult;
+    document.getElementById('result').textContent =
+      `${r.wpmChars} WPM (5-char words) · ${r.wpmWords} WPM (whole words) · ${r.wrongWords} mistakes`;
+  }
+}
+customElements.define('typing-test', TypingTest);
+</script>
+</body>
+</html>

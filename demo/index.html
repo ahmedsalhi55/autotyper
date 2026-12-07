@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>autotyper demo</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; color: #222; }
+  iframe { width: 100%; height: 260px; border: 1px solid #ccc; border-radius: 8px; }
+</style>
+<h1>autotyper demo</h1>
+<p>A typing test embedded in an iframe, built as a web component, with a
+transparent layer over the words. Click the words and start typing, or let
+<code>autotyper.py</code> do it.</p>
+<iframe id="test" title="Typing test"></iframe>
+<script>
+  // ?t=SECONDS sets the test length; ?frame=URL loads the test from another origin.
+  const q = new URLSearchParams(location.search);
+  const src = new URL(q.get('frame') || 'typing-test.html', location.href);
+  if (q.get('t')) src.searchParams.set('t', q.get('t'));
+  document.getElementById('test').src = src;
+</script>
+</html>

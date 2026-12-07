@@ -1,0 +1,8 @@
+# Browser profile: holds your cookies and logins - never commit it
+.autotyper-profile/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
